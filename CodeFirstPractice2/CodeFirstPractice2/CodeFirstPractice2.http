@@ -1,0 +1,96 @@
+@host = http://localhost:5219
+
+# Seed: Doctors 1–3, Patients 1–3
+# Appointments: (1, doc1, 2026-12-15), (2, doc2, 2027-02-03), (3, doc3, 2026-09-10)
+
+### GET doctor by id — 200 OK
+GET {{host}}/api/appointments/1
+Accept: application/json
+
+### GET doctor by id — 200 OK (another doctor)
+GET {{host}}/api/appointments/2
+Accept: application/json
+
+### GET doctor by id — 404 Not Found
+GET {{host}}/api/appointments/999
+Accept: application/json
+
+###
+
+### POST appointment — 200 OK (new slot, future date)
+POST {{host}}/api/doctors
+Content-Type: application/json
+
+{
+  "doctorId": 1,
+  "patientId": 1,
+  "appointmentDate": "2028-06-01T10:00:00",
+  "reason": "Annual checkup"
+}
+
+### POST appointment — 200 OK (different doctor/patient)
+POST {{host}}/api/doctors
+Content-Type: application/json
+
+{
+  "doctorId": 2,
+  "patientId": 1,
+  "appointmentDate": "2028-07-15T14:30:00",
+  "reason": "Follow-up"
+}
+
+### POST appointment — 404 Not Found (unknown patient)
+POST {{host}}/api/doctors
+Content-Type: application/json
+
+{
+  "doctorId": 1,
+  "patientId": 999,
+  "appointmentDate": "2028-06-01T10:00:00",
+  "reason": "Test"
+}
+
+### POST appointment — 404 Not Found (unknown doctor)
+POST {{host}}/api/doctors
+Content-Type: application/json
+
+{
+  "doctorId": 999,
+  "patientId": 1,
+  "appointmentDate": "2028-06-01T10:00:00",
+  "reason": "Test"
+}
+
+### POST appointment — 409 Conflict (date in the past)
+POST {{host}}/api/doctors
+Content-Type: application/json
+
+{
+  "doctorId": 1,
+  "patientId": 2,
+  "appointmentDate": "2020-01-01T09:00:00",
+  "reason": "Past date"
+}
+
+### POST appointment — 409 Conflict (doctor already booked at this time)
+POST {{host}}/api/doctors
+Content-Type: application/json
+
+{
+  "doctorId": 1,
+  "patientId": 3,
+  "appointmentDate": "2026-12-15T00:00:00",
+  "reason": "Collision with seed appointment #1"
+}
+
+### POST appointment — 409 Conflict (same slot as previous successful create)
+# Run the "200 OK (new slot)" request first, then run this one again
+POST {{host}}/api/doctors
+Content-Type: application/json
+
+{
+  "doctorId": 1,
+  "patientId": 1,
+  "appointmentDate": "2028-06-01T10:00:00",
+  "reason": "Duplicate slot"
+}
